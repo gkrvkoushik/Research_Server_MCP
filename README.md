@@ -4,11 +4,59 @@ An AI-powered research assistant built on the **Model Context Protocol (MCP)**. 
 
 ---
 
-## How It Works
+## Architecture
 
+```mermaid
+flowchart TD
+    User(["👤 User"])
+
+    subgraph Client ["client.py — MCP Client"]
+        Input["User Query Input"]
+        GeminiSelector["Gemini — Tool Selector\ngemini-2.5-flash"]
+        ToolCall["MCP Tool Caller"]
+        GeminiFinal["Gemini — Answer Synthesizer\ngemini-2.5-flash"]
+        Output["Final Answer Output"]
+    end
+
+    subgraph Server ["server.py — MCP Server (FastMCP @ 127.0.0.1:8888)"]
+        direction TB
+
+        subgraph Tools ["tools/"]
+            ArxivTool["arxiv_tool.py\narxiv_search()"]
+            WikiTool["wikipedia_tool.py\nwikipedia_search()"]
+        end
+
+        subgraph Prompts ["prompts/"]
+            ReviewPrompt["review.py\nliterature_review()"]
+        end
+
+        subgraph Resources ["resources/"]
+            Notes["notes.py\nresearch_notes()"]
+        end
+    end
+
+    subgraph External ["External APIs"]
+        ArxivAPI["arXiv API"]
+        WikiAPI["Wikipedia API"]
+    end
+
+    subgraph LLM ["llm.py"]
+        Gemini["Google Gemini Client\ngoogle-genai"]
+    end
+
+    User --> Input
+    Input --> GeminiSelector
+    GeminiSelector -->|"Picks best tool"| ToolCall
+    ToolCall -->|"HTTP streamable-http\nPOST /mcp"| Server
+    ArxivTool -->|"queries"| ArxivAPI
+    WikiTool -->|"queries"| WikiAPI
+    Server -->|"tool result"| GeminiFinal
+    GeminiFinal --> Output
+    Output --> User
+    GeminiSelector & GeminiFinal --> Gemini
 ```
-User Query → Gemini selects tool → MCP server calls tool → Gemini synthesizes answer
-```
+
+## How It Works
 
 - The **MCP server** exposes two research tools over HTTP (`streamable-http` transport)
 - The **client** asks Gemini which tool to use, calls it via MCP, then asks Gemini again to form a final response
