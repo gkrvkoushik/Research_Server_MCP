@@ -1,0 +1,9 @@
+langchain
+langchain_community
+google-genai
+arxiv
+wikipedia
+python-dotenv
+mcp
+asyncio
+google-generativeai
